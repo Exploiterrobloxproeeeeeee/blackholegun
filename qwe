@@ -1,0 +1,80 @@
+local Workspace = game:GetService("Workspace")
+local itemsFolder = Workspace:WaitForChild("Items")
+
+-- Configuration
+local MESH_ID = "rbxassetid://75973198"
+local TEXTURE_ID = "rbxassetid://75973162" 
+local MESH_COLOR = Color3.fromRGB(255, 255, 255) 
+
+local MESH_NAME = "CustomMeshPart"
+local TARGET_NAME = "Main"
+
+-- Function to handle an individual model
+local function processPythonModel(model)
+    task.wait(1.5)
+    
+    local rod = model:FindFirstChild(TARGET_NAME, true)
+    
+    if rod and rod:IsA("BasePart") then
+        -- 1. Create and Attach the Custom Mesh
+        if not rod:FindFirstChild(MESH_NAME) then
+            local part = Instance.new("Part")
+            part.Name = MESH_NAME
+            part.Size = Vector3.new(1, 1, 1)
+            part.Material = Enum.Material.Metal
+            
+            -- Specifically setting custom model collision to OFF
+            part.CanCollide = false
+            part.CanTouch = false
+            part.CanQuery = false
+            
+            part.Anchored = false
+            part.Massless = true 
+            
+            local mesh = Instance.new("SpecialMesh")
+            mesh.MeshType = Enum.MeshType.FileMesh
+            mesh.MeshId = MESH_ID
+            mesh.TextureId = TEXTURE_ID
+            
+            mesh.VertexColor = Vector3.new(MESH_COLOR.R, MESH_COLOR.G, MESH_COLOR.B)
+            mesh.Scale = Vector3.new(0.355, 0.355, 0.355)
+            mesh.Offset = Vector3.new(0, -0.02, 0.025)
+            
+            mesh.Parent = part
+            
+            -- Restored your specific CFrame logic
+            part.CFrame = rod.CFrame * CFrame.Angles(73.8, math.rad(0), 0)
+            part.Parent = rod
+            
+            local weld = Instance.new("WeldConstraint")
+            weld.Part0 = part
+            weld.Part1 = rod
+            weld.Parent = part
+        end
+        
+        -- 2. Make EVERYTHING transparent but KEEP original collisions
+        for _, item in pairs(model:GetDescendants()) do
+            if item:IsA("BasePart") then
+                -- Only affect the original parts, not our new mesh
+                if item.Name ~= MESH_NAME then
+                    item.Transparency = 1
+                    -- We do NOT touch item.CanCollide here, so it stays how it was
+                end
+            end
+        end
+    end
+end
+
+-- Listen for new items
+itemsFolder.ChildAdded:Connect(function(child)
+    if child.Name == "UZI" then
+        processPythonModel(child)
+    end
+end)
+
+-- Process existing items
+for _, child in pairs(itemsFolder:GetChildren()) do
+    if child.Name == "UZI" then
+        processPythonModel(child)
+    end
+end
